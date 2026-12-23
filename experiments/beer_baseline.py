@@ -30,7 +30,7 @@ def unique_index(records, key, count):
     return index
 
 
-def belgian_beers():
+def belgian_pairs():
     path = checked_file(
         "23765927/Supplemental Files and Figure source files.xlsx",
         "e0a10635c4fbc3c62dc7e06e553cce9fad98c768ea6af5c8adc8a836098d1474",
@@ -52,6 +52,11 @@ def belgian_beers():
         y = sensory[key]
         if any(x[k] != y[k] for k in ("beer_id", "tasting_category_fine")):
             raise ValueError(f"Metadata mismatch for beer {key}")
+        yield x, y
+
+
+def belgian_beers():
+    for x, y in belgian_pairs():
         # 'bitterness' is an analytical input. 'bitternes' is the panel target.
         yield x["tasting_category_fine"], x, (y["A_hops_citrus"], y["bitternes"])
 

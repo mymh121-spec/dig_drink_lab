@@ -5,8 +5,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import store
-from .intake import InvalidExport, read_export
+from . import harmony, store
+from .fusion_demo import example
+from .intake import InvalidExport, read_export, require
 from .report import compare, preview
 
 DEMO = Path(__file__).with_name("demo.json")
@@ -17,16 +18,29 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group()
     source.add_argument("file", nargs="?", type=Path, help="원본 JSON 또는 CSV")
     source.add_argument("--demo", action="store_true", help="가상 물결 에일 예시")
+    source.add_argument("--fusion-demo", action="store_true", help="향과 맛을 조합한 가상 실험")
     source.add_argument("--list", action="store_true", help="저장한 기록 목록")
     source.add_argument("--show", type=int, help="저장 번호로 다시 보기")
     parser.add_argument("--compare", nargs=2, type=int, metavar=("A", "B"), help="파일의 시료 두 개 비교")
     parser.add_argument("--save", action="store_true", help="검증한 개인 자료를 로컬 DB에 저장")
+    parser.add_argument("--harmony", type=int, metavar="N", help="시료 N의 향·맛 조화 분석")
+    parser.add_argument("--pair", nargs=2, metavar=("AROMA", "TASTE"), help="향과 맛 용어 선택")
+    parser.add_argument("--rate", nargs="+", metavar="KEY=SCORE",
+                        help="--show와 --harmony로 지정한 시료만 수정. 예: aroma=4 taste=3 harmony=2")
     args = parser.parse_args(argv)
     if args.save and not args.file:
         parser.error("--save에는 실제 내보내기 파일이 필요합니다.")
-    if args.compare and not (args.file or args.demo or args.show is not None):
+    if args.fusion_demo and args.harmony is None and not args.compare:
+        args.harmony = 1
+    if (args.compare or args.harmony is not None) and not (
+            args.file or args.demo or args.fusion_demo or args.show is not None):
         parser.error("비교할 자료를 선택하세요.")
+    if args.pair and args.harmony is None:
+        parser.error("--pair에는 --harmony가 필요합니다.")
+    if args.rate and (args.show is None or args.harmony is None or args.compare or args.pair):
+        parser.error("평가 저장은 --show 번호 --harmony 시료 --rate 항목=점수 형식입니다.")
     try:
+        ratings = {}
         if args.list:
             rows = store.history(store.default_db())
             for i, date, schema, count in rows:
@@ -36,16 +50,39 @@ def main(argv=None):
             return 0
         if args.show is not None:
             export = store.load(args.show, store.default_db())
+            ratings = store.ratings(args.show, store.default_db())
+        elif args.fusion_demo:
+            export, ratings = example()
         elif args.file or args.demo:
             export = read_export(args.file or DEMO)
         else:
             from .viewer import launch
             launch(DEMO)
             return 0
+        if args.rate:
+            harmony.tasting(export, args.harmony)
+            scores = ratings.get(args.harmony, {}).copy()
+            changed = set()
+            for item in args.rate:
+                key, _, value = item.partition("=")
+                require(key in harmony.RATINGS and key not in changed and value in (*"012345", "-"),
+                        "항목과 점수(0~5 또는 삭제 기호 -)를 확인하세요.")
+                changed.add(key)
+                if value == "-":
+                    scores.pop(key, None)
+                else:
+                    scores[key] = int(value)
+            store.rate(args.show, args.harmony, scores, store.default_db())
+            ratings[args.harmony] = scores
+            print(f"기록 #{args.show} · 시료 {args.harmony} 평가 반영")
         delta = compare(export, *args.compare) if args.compare else ""
-        print(preview(export))
+        if args.harmony is not None:
+            print(harmony.describe(export, ratings, args.harmony, *(args.pair or [])))
+        else:
+            print(preview(export))
         if delta:
             print("\n" + delta)
+            print(harmony.comparison(export, ratings, *args.compare))
         if args.save:
             print(store.save(export, store.default_db()))
         return 0

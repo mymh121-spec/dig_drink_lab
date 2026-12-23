@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .intake import Export, Sample, require
+from .harmony import validate
 
 
 def default_db():
@@ -63,6 +64,10 @@ def _create(db):
 
 
 def save(export: Export, path: Path):
+    return save_snapshot(export, path)[1]
+
+
+def save_snapshot(export: Export, path: Path):
     """Only called on explicit save. Demo and draft files never create a DB."""
     require(not export.demo and not export.draft, "시연·초안 자료는 미리보기만 가능합니다.")
     key = fingerprint(export)
@@ -74,7 +79,7 @@ def save(export: Export, path: Path):
                             "ON CONFLICT(fingerprint) DO NOTHING", (export.schema, key))
         if not result.rowcount:
             existing = db.execute("SELECT id FROM imports WHERE fingerprint=?", (key,)).fetchone()[0]
-            return f"이미 저장한 자료입니다. 기록 #{existing} 유지"
+            return existing, f"이미 저장한 자료입니다. 기록 #{existing} 유지"
         number = result.lastrowid
         db.executemany("INSERT INTO samples VALUES (?,?,?,?,?,?,?)", (
             (number, s.sample, s.batch_group, s.category, _signature(s),
@@ -88,7 +93,7 @@ def save(export: Export, path: Path):
     if overlaps:
         message += "\n같은 시음 항목이 있는 기록 " + ", ".join(f"#{i}" for i in overlaps)
         message += " · 동일 시음 여부를 알 수 없어 별도로 보관합니다."
-    return message
+    return number, message
 
 
 def _reader(path):
@@ -115,3 +120,39 @@ def load(number: int, path: Path):
                     SELECT sample, batch_group, category, observations, facts
                     FROM samples WHERE import_id=? ORDER BY sample""", (number,))]
     return Export(record[0], False, False, items)
+
+
+def ratings(number: int, path: Path):
+    """An older database can still be read without a migration or a write."""
+    with _reader(path) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ratings'").fetchone():
+            return {}
+        result = {i: json.loads(scores) for i, scores in db.execute(
+            "SELECT sample, scores FROM ratings WHERE import_id=?", (number,))}
+        for scores in result.values():
+            validate(scores)
+        return result
+
+
+def rate(number: int, sample: int, scores: dict, path: Path):
+    """Replace one explicit ballot or clear it. The imported snapshot stays immutable."""
+    validate(scores)
+    require(path.exists(), "먼저 자료를 이 PC에 저장하세요.")
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT observations FROM samples WHERE import_id=? AND sample=?",
+                         (number, sample)).fetchone()
+        require(row and json.loads(row[0]), "저장한 시음 시료를 선택하세요.")
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS ratings (
+                import_id INTEGER NOT NULL, sample INTEGER NOT NULL, scores TEXT NOT NULL,
+                PRIMARY KEY(import_id, sample),
+                FOREIGN KEY(import_id, sample) REFERENCES samples(import_id, sample) ON DELETE CASCADE
+            )
+        """)
+        if scores:
+            db.execute("""INSERT INTO ratings VALUES (?,?,?) ON CONFLICT(import_id,sample)
+                          DO UPDATE SET scores=excluded.scores""", (number, sample, _encode(scores)))
+        else:
+            db.execute("DELETE FROM ratings WHERE import_id=? AND sample=?", (number, sample))

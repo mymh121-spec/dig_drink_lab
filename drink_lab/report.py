@@ -37,7 +37,7 @@ def _fields(obs):
     return " · ".join(parts)
 
 
-def _by_stage(item):
+def by_stage(item):
     groups = {}
     for o in item.observations:
         groups.setdefault((o["term"], o["stage"]), []).append(o)
@@ -48,7 +48,7 @@ def research_notes(samples):
     """Count paired evidence at sample level. Do not pool scores across releases."""
     citrus = bitter = paired = body = 0
     for item in samples:
-        valid = {key: rows[0] for key, rows in _by_stage(item).items()
+        valid = {key: rows[0] for key, rows in by_stage(item).items()
                  if len(rows) == 1 and not review(rows[0])}
         aroma = valid.get(("감귤", "향"), {})
         taste = valid.get(("쓴맛", "맛"), {})
@@ -146,7 +146,7 @@ def compare(export, first, second):
         lines.append("제품 정보가 다른 항목 · " + ", ".join(different))
     if unknown:
         lines.append("동일 조건인지 확인 불가 · " + ", ".join(unknown))
-    left, right = _by_stage(a), _by_stage(b)
+    left, right = by_stage(a), by_stage(b)
     differences = {}
     held = []
     for key in sorted(left.keys() | right.keys()):
