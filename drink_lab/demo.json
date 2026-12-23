@@ -1,0 +1,125 @@
+{
+  "schema": "dig_drink.sensory.v1",
+  "demo": true,
+  "draft": false,
+  "samples": [
+    {
+      "sample": 1,
+      "batch_group": 1,
+      "category": null,
+      "observations": [
+        {
+          "term": "감귤",
+          "stage": "향",
+          "perceived": "느꼈음",
+          "preference": "좋았음",
+          "intensity": null,
+          "weight": null,
+          "duration": null,
+          "source": "메모+직접 평가",
+          "intensity_5": 3,
+          "preference_5": 4,
+          "duration_seconds": null
+        },
+        {
+          "term": "복숭아",
+          "stage": "향",
+          "perceived": "느꼈음",
+          "preference": "좋았음",
+          "intensity": null,
+          "weight": null,
+          "duration": null,
+          "source": "메모",
+          "intensity_5": null,
+          "preference_5": null,
+          "duration_seconds": null
+        },
+        {
+          "term": "솔향",
+          "stage": "향",
+          "perceived": "느꼈음",
+          "preference": "아쉬웠음",
+          "intensity": "강함",
+          "weight": null,
+          "duration": null,
+          "source": "메모+직접 평가",
+          "intensity_5": null,
+          "preference_5": null,
+          "duration_seconds": null
+        },
+        {
+          "term": "쓴맛",
+          "stage": "맛",
+          "perceived": "느꼈음",
+          "preference": "미평가",
+          "intensity": null,
+          "weight": null,
+          "duration": null,
+          "source": "메모",
+          "intensity_5": 4,
+          "preference_5": null,
+          "duration_seconds": 18
+        }
+      ]
+    },
+    {
+      "sample": 2,
+      "batch_group": 2,
+      "category": null,
+      "observations": [
+        {
+          "term": "감귤",
+          "stage": "향",
+          "perceived": "느꼈음",
+          "preference": "좋았음",
+          "intensity": null,
+          "weight": null,
+          "duration": null,
+          "source": "메모+직접 평가",
+          "intensity_5": 4,
+          "preference_5": 5,
+          "duration_seconds": null
+        },
+        {
+          "term": "솔향",
+          "stage": "향",
+          "perceived": "못 느꼈음",
+          "preference": "미평가",
+          "intensity": null,
+          "weight": null,
+          "duration": null,
+          "source": "직접 평가",
+          "intensity_5": null,
+          "preference_5": null,
+          "duration_seconds": null
+        },
+        {
+          "term": "구운 빵",
+          "stage": "향",
+          "perceived": "느꼈음",
+          "preference": "미평가",
+          "intensity": "약함",
+          "weight": null,
+          "duration": null,
+          "source": "메모+직접 평가",
+          "intensity_5": null,
+          "preference_5": null,
+          "duration_seconds": null
+        },
+        {
+          "term": "쓴맛",
+          "stage": "맛",
+          "perceived": "느꼈음",
+          "preference": "미평가",
+          "intensity": null,
+          "weight": null,
+          "duration": null,
+          "source": "메모",
+          "intensity_5": 2,
+          "preference_5": null,
+          "duration_seconds": 9
+        }
+      ]
+    }
+  ]
+}

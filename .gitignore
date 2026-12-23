@@ -9,6 +9,7 @@ exports/
 술노트/
 시음기록*.md
 *.dig-drink-lab.json
+*.dig-drink-lab.csv
 *.sqlite*
 *.db
 *.db-*
