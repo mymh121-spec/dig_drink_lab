@@ -46,7 +46,6 @@
 | 비선형 모델 검증 후 | [SHAP](https://github.com/shap/shap) MIT | 검증 표본에서 어떤 입력이 모델 출력을 움직였는지 표시한다. 입력값을 직접 바꿨을 때의 효과는 실험 결과로만 판단한다. |
 | 분자 검색 확장 | [RDKit](https://github.com/rdkit/rdkit) BSD-3-Clause · [Pyrfume](https://github.com/pyrfume/pyrfume) MIT | 구조가 확인된 성분의 이성질체와 별칭을 검토하고 냄새 설명 후보를 찾는다. [개별 데이터 출처](https://github.com/pyrfume/pyrfume-data)마다 사용 범위를 확인한다. |
 | 배합 후보가 많아진 뒤 | [BoTorch](https://github.com/meta-pytorch/botorch) MIT | [다목적 최적화](https://botorch.org/docs/multi_objective)의 qLogNEHVI를 소규모 후보 대조 실험에만 사용한다. PyTorch는 선택 의존성으로 둔다. |
-| 계측 연동 | [Eclipse Paho MQTT Python](https://github.com/eclipse-paho/paho.mqtt.python/blob/master/LICENSE.txt) EPL-2.0 또는 EDL-1.0 | 시계열 CSV 재생부터 개발하고 실제 센서가 연결될 때만 메시지를 구독한다. 장치 제어는 첫 범위에서 제외한다. |
 
 ### 형식과 검색을 확인하면서 발견한 차이
 
