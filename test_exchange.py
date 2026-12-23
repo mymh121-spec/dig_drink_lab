@@ -34,6 +34,32 @@ class Exchange(unittest.TestCase):
         self.assertEqual(product_data._BOUNDS, intake.BOUNDS)
         self.assertEqual(set(product_data._SOURCES), intake.FACT_SOURCE)
 
+    def test_spice_alcohol_and_uncertainty_survive_both_formats(self):
+        from lab_data import LabSample, lab_csv, lab_json
+        from notebook import Note
+        from product_data import product_facts
+        from sensory import extract_sensory
+        from drink_lab.trigeminal import assess, describe
+        examples = ["후추 향만 느꼈다. 맵지 않았다.",
+                    "원료: 쌀, 생강. 도수 15%. 목이 화끈거렸다.",
+                    "알코올 자극이 강하고 맵다.",
+                    "원료: 후추. 알코올 자극 강도 3/5. 매운맛 강도 4/5.",
+                    "알코올 때문인지 매웠다.",
+                    "향신료 자극 강도 1/5. 향신료 자극 강도 3/5.",
+                    "후추 때문에 매워요."]
+        samples = [LabSample("리큐르", i, extract_sensory(text), product_facts(Note("", "SYNTHETIC", text)))
+                   for i, text in enumerate(examples, 1)]
+        for dump in (lab_json, lab_csv):
+            raw = dump(samples, demo=True)
+            self.assertNotIn("SYNTHETIC", raw)
+            data = intake.parse(raw.encode("utf-8-sig"))
+            self.assertEqual([assess(s).label for s in data.samples], [
+                "기록된 자극 미감지", "향신료 후보" if dump == lab_csv else "원인 미확인",
+                "알코올 후보", "향신료·알코올 두 후보" if dump == lab_csv else "알코올 후보",
+                "원인 미확인", "자극 평가 검토 필요", "향신료 후보"])
+            if dump == lab_json:
+                self.assertIn("원료와 도수가 없습니다", describe(data, 2))
+
     def test_demo_files(self):
         from catalog import load_catalog
         from demo import demo_notebook

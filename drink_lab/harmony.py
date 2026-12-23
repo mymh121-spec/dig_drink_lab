@@ -8,7 +8,8 @@ from statistics import fmean, median
 
 from .fusion import fit_pls
 from .intake import require
-from .report import by_stage, review
+from .signals import by_stage, review
+from . import trigeminal
 
 RATINGS = {"aroma": "향 선호", "taste": "맛 선호", "harmony": "향·맛 조화",
            "texture": "질감 선호", "finish": "여운 선호", "overall": "전체 선호"}
@@ -196,6 +197,8 @@ def describe(export, ratings, number, aroma=None, taste=None, *, analyses=None):
     for stage, block in p.items():
         values = "  ".join(f"{k} {block[k]}/5" for k in choices(block))
         lines.append(f"{stage} 강도  {values or '확인된 수치 없음'}")
+    if trigeminal.relevant(selected):
+        lines.extend(trigeminal.summary(selected))
     lines.append("\n시료 전체에 대한 직접 평가")
     for group in (("aroma", "taste", "harmony"), ("texture", "finish", "overall")):
         lines.append(" · ".join(f"{RATINGS[k]} {scores[k] if k in scores else '미평가'}" for k in group))

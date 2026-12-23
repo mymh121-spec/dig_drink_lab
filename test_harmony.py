@@ -209,6 +209,7 @@ class Ballots(unittest.TestCase):
         self.addCleanup(root.destroy)
         view = Viewer(root, DEMO, self.db)
         view.fusion_demo()
+        root.update_idletasks()
         sheet = view.sheet
         self.assertEqual(len(sheet.results["harmony"].batches), 16)
         self.assertEqual(view.tabs.select(), str(sheet))

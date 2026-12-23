@@ -6,7 +6,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import harmony, store
+from . import harmony, store, trigeminal
 from .fusion_demo import example
 from .harmony_view import Worksheet
 from .intake import InvalidExport, read_export
@@ -42,6 +42,24 @@ class Viewer:
         self.sheet = Worksheet(self.tabs, self)
         self.tabs.add(summary, text="  시료 비교  ")
         self.tabs.add(self.sheet, text="  향·맛 조화 분석  ")
+        self.stimulus = ttk.Frame(self.tabs, padding=12)
+        self.tabs.add(self.stimulus, text="  삼차신경 감각  ")
+        control = ttk.Frame(self.stimulus)
+        control.pack(fill="x")
+        self.stim_selectors = []
+        for label in ("시료", "비교 시료 (선택)"):
+            ttk.Label(control, text=label).pack(side="left")
+            box = ttk.Combobox(control, width=9, state="readonly")
+            box.pack(side="left", padx=(6, 16))
+            box.bind("<<ComboboxSelected>>", self.render_stimulus)
+            self.stim_selectors.append(box)
+        ttk.Button(control, text="자극 구분 예시", command=self.stimulus_demo).pack(side="right")
+        ttk.Label(self.stimulus, text="향신료 향과 입안 자극을 구분합니다. 도수와 원료 출처는 분석용 CSV에서 확인할 수 있습니다.",
+                  wraplength=660).pack(anchor="w", pady=10)
+        self.stim_text = ScrolledText(self.stimulus, wrap="word", padx=14, pady=12, relief="flat",
+                                      font=("맑은 고딕", 11), spacing3=5)
+        self.stim_text.pack(fill="both", expand=True)
+        self.reset_stimulus([])
         bar = ttk.Frame(summary)
         bar.pack(fill="x", pady=(0, 8))
         self.selectors = []
@@ -56,6 +74,7 @@ class Viewer:
         self.text.pack(fill="both", expand=True)
         self.display("dig_drink에서 내보낸 파일을 열거나 가상 예시로 시작하세요.\n"
                      "‘향·맛 조화 분석’에서 조화 실험 예시와 배치별 평가를 볼 수 있습니다.\n"
+                     "‘삼차신경 감각’에서 매운맛과 알코올 자극의 단서를 살펴보세요.\n"
                      "제품 정보만 있는 시료는 따로 표시합니다.\n"
                      "저장한 자료는 위 목록에서 다시 열 수 있습니다.")
         self.refresh()
@@ -91,6 +110,37 @@ class Viewer:
         self.load(example, "가상 17배치 · 감귤 향과 쓴맛의 관계를 임의로 설정한 예시")
         self.tabs.select(self.sheet)
 
+    def stimulus_demo(self):
+        self.history.set("자극 구분 예시")
+        self.load(lambda: (trigeminal.example(), {}), "가상 시료 5개 · 5번과 2번은 향신료, 5번과 3번은 도수가 다릅니다.")
+        self.tabs.select(self.stimulus)
+
+    def reset_stimulus(self, choices):
+        first, second = self.stim_selectors
+        first.configure(values=choices)
+        second.configure(values=("", *choices))
+        first.set(choices[0] if choices else "")
+        second.set("")
+        self.render_stimulus()
+
+    def render_stimulus(self, event=None):
+        first, second = (box.get() for box in self.stim_selectors)
+        if not first or self.data is None:
+            text = "시음 기록이 있는 파일을 열거나 ‘자극 구분 예시’를 선택하세요."
+        else:
+            text = trigeminal.describe(self.data, int(first))
+            if second and second != first:
+                a, b = (harmony.tasting(self.data, int(n)) for n in (first, second))
+                text += "\n\n" + "\n".join(trigeminal.contrast(a, b))
+                text += "\n\n" + trigeminal.describe(self.data, int(second))
+            elif second:
+                text += "\n\n다른 시료를 선택하세요."
+        self.stim_text.configure(state="normal")
+        self.stim_text.delete("1.0", "end")
+        self.stim_text.insert("end", text)
+        self.stim_text.configure(state="disabled")
+        self.stim_text.yview_moveto(0)
+
     def reopen(self, event=None):
         index = self.history.current()
         if index >= 0:
@@ -103,6 +153,7 @@ class Viewer:
         self.record = None
         self.ballots = {}
         self.sheet.reset([])
+        self.reset_stimulus([])
         self.save_button.configure(state="disabled")
         for selector in self.selectors:
             selector.set("")
@@ -123,6 +174,7 @@ class Viewer:
         self.status.set(label + (" · 시연·초안은 저장할 수 없습니다." if data.demo or data.draft else ""))
         choices = [s.sample for s in data.samples if s.observations]
         self.sheet.reset(choices)
+        self.reset_stimulus(choices)
         for i, selector in enumerate(self.selectors):
             selector.configure(values=choices)
             if len(choices) == 2:

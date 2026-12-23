@@ -3,21 +3,11 @@
 from collections import Counter
 
 from .intake import FACT_LABELS, REVIEW, SCALES, SENSORY, require
+from .signals import by_stage, review
+from . import trigeminal
 
 METRICS = {"intensity_5": ("강도", "/5"), "preference_5": ("선호", "/5"),
            "duration_seconds": ("지속", "초")}
-
-
-def review(obs):
-    if obs["quality"] in REVIEW:
-        return obs["quality"]
-    if "응답 혼재" in (obs["perceived"], obs["preference"]):
-        return "상충"
-    if obs["perceived"] == "잘 모르겠음" or obs["stage"] == "미구분":
-        return "확인 필요"
-    if obs["perceived"] == "못 느꼈음" and (obs["intensity_5"] or obs["duration_seconds"]):
-        return "상충"
-    return None
 
 
 def _name(key):
@@ -35,13 +25,6 @@ def _fields(obs):
     if status:
         parts.append(status)
     return " · ".join(parts)
-
-
-def by_stage(item):
-    groups = {}
-    for o in item.observations:
-        groups.setdefault((o["term"], o["stage"]), []).append(o)
-    return groups
 
 
 def research_notes(samples):
@@ -111,6 +94,8 @@ def preview(export):
             lines.append(f"  {FACT_LABELS[k]}  {label} · {fact['status']} · {', '.join(fact['sources'])}")
         for o in s.observations:
             lines.append(f"  {_name((o['term'], o['stage']))}  {_fields(o)}")
+        if trigeminal.relevant(s):
+            lines.extend(trigeminal.summary(s))
     return "\n".join(lines)
 
 
@@ -127,6 +112,8 @@ def compare(export, first, second):
     else:
         relation = "서로 다른 배치 번호"
     lines = [f"시료 {first} → {second} · {relation} · 선택 순서 기준"]
+    if trigeminal.relevant(a) or trigeminal.relevant(b):
+        lines.extend(trigeminal.contrast(a, b))
     if export.demo or export.draft:
         lines.append("시연·초안 비교입니다. 실측 분석에서 제외합니다.")
     if not a.category or not b.category:
