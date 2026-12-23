@@ -8,6 +8,7 @@ data/raw/
 exports/
 술노트/
 시음기록*.md
+*.dig-drink-lab.json
 *.sqlite*
 *.db
 *.db-*
