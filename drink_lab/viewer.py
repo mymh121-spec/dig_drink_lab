@@ -11,6 +11,7 @@ from .fusion_demo import example
 from .harmony_view import Worksheet
 from .intake import InvalidExport, read_export
 from .report import compare, preview
+from .research_view import Research
 
 
 class Viewer:
@@ -60,6 +61,7 @@ class Viewer:
                                       font=("맑은 고딕", 11), spacing3=5)
         self.stim_text.pack(fill="both", expand=True)
         self.reset_stimulus([])
+        self.research = Research(self)
         bar = ttk.Frame(summary)
         bar.pack(fill="x", pady=(0, 8))
         self.selectors = []
@@ -75,6 +77,7 @@ class Viewer:
         self.display("dig_drink에서 내보낸 파일을 열거나 가상 예시로 시작하세요.\n"
                      "‘향·맛 조화 분석’에서 조화 실험 예시와 배치별 평가를 볼 수 있습니다.\n"
                      "‘삼차신경 감각’에서 매운맛과 알코올 자극의 단서를 살펴보세요.\n"
+                     "‘통합 분석’에서 자극을 함께 고려하고 ‘논문·성분’과 ‘가상 실험’에서 조건을 비교하세요.\n"
                      "제품 정보만 있는 시료는 따로 표시합니다.\n"
                      "저장한 자료는 위 목록에서 다시 열 수 있습니다.")
         self.refresh()
@@ -154,6 +157,7 @@ class Viewer:
         self.ballots = {}
         self.sheet.reset([])
         self.reset_stimulus([])
+        self.research.reset([])
         self.save_button.configure(state="disabled")
         for selector in self.selectors:
             selector.set("")
@@ -175,6 +179,7 @@ class Viewer:
         choices = [s.sample for s in data.samples if s.observations]
         self.sheet.reset(choices)
         self.reset_stimulus(choices)
+        self.research.reset(choices)
         for i, selector in enumerate(self.selectors):
             selector.configure(values=choices)
             if len(choices) == 2:
@@ -211,6 +216,7 @@ class Viewer:
             self.sheet.reset([s.sample for s in self.data.samples if s.observations],
                              int(keep) if keep else None)
             self.render()
+            self.research.refresh()
             self.save_button.configure(state="disabled")
             self.refresh()
             self.status.set(message)

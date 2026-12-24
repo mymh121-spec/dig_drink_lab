@@ -2,7 +2,7 @@
 
 from .intake import REVIEW
 
-IRRITANTS = frozenset({"매운맛", "화끈거림", "따끔거림", "얼얼함", "화한 느낌", "알싸함", "알코올 자극", "향신료 자극"})
+IRRITANTS = frozenset({"매운맛", "화끈거림", "따끔거림", "칼칼함", "얼얼함", "화한 느낌", "알싸함", "알코올 자극", "향신료 자극"})
 
 
 def review(obs):

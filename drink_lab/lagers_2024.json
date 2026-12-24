@@ -1,0 +1,20 @@
+{
+  "attribution": "Alexandr Mikyška, Martin Slabý, Martin Dušek, Jaroslav Přikryl, Jitka Charvátová, Vladimír Nesvadba (2024). Chemical and sensory profile of lager beers hopped with Czech bitter varieties Boomerang and Gaia. Kvasny prumysl 70, 943–952.",
+  "source": "https://doi.org/10.18832/kp2024.70.943",
+  "license": "CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/",
+  "changes": "Selected means from Tables 3 and 4. Korean labels. Kettle only (first 3) then kettle plus dry hopping (last 3). Omitted dispersion statistics. Adapted data shared under the same license.",
+  "varieties": ["Saaz", "Boomerang", "Gaia"],
+  "sensory": {
+    "초기 쓴맛": [1.47, 1.53, 1.43, 1.67, 1.63, 1.63],
+    "15초 쓴맛": [3.27, 3.17, 3.13, 3.23, 3.40, 3.33],
+    "40초 쓴맛": [2.07, 2.13, 2.23, 2.07, 2.33, 2.23],
+    "단맛": [1.53, 1.50, 1.77, 1.67, 1.53, 1.60],
+    "산미": [1.67, 1.80, 1.67, 1.40, 1.67, 1.53],
+    "바디감": [2.60, 2.73, 2.73, 2.80, 2.87, 2.77],
+    "탄산감": [2.40, 2.87, 2.50, 2.60, 2.50, 2.50]
+  },
+  "ug_per_l": {
+    "리날룰": [171.9, 399.3, 201.5, 589.2, 1205.3, 726.1],
+    "게라니올": [172.1, 285.7, 143.2, 220.6, 502.1, 448.4]
+  }
+}

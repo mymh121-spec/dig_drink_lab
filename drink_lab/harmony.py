@@ -33,7 +33,7 @@ def profile(sample):
     """Keep a descriptor's aroma and taste separate. Missing values are not zeros."""
     result = {s: {} for s in STAGES}
     for (term, stage), rows in by_stage(sample).items():
-        if stage in result and len(rows) == 1 and not review(rows[0]):
+        if stage in result and len(rows) == 1 and not review(rows[0]) and rows[0]["perceived"] != "미평가":
             value = rows[0]["intensity_5"]
             if value is not None:
                 result[stage][term] = value
@@ -74,8 +74,8 @@ class Analysis:
     reason: str = ""
 
 
-def _fit(rows, cross):
-    return fit_pls([r[:2] for r in rows], [r[2] for r in rows], (1, 1),
+def fit_response(rows, width, cross=False):
+    return fit_pls([r[:width] for r in rows], [r[-1] for r in rows], (1,) * width,
                    (0, 1) if cross else None)
 
 
@@ -83,18 +83,30 @@ def _bound(value):
     return min(5.0, max(0.0, value))
 
 
-def _validate_pair(rows):
-    """One row per batch, one held-out prediction each. Fixed 5-fold round robin."""
-    errors = [[], [], []]
-    for fold in range(5):
-        train = [row for i, row in enumerate(rows) if i % 5 != fold]
-        typical = median(r[2] for r in train)
-        basic, joint = _fit(train, False), _fit(train, True)
-        for a, t, y in rows[fold::5]:
-            predictions = (typical, basic.predict((a, t)), joint.predict((a, t)))
+def folds(rows):
+    """Hold every batch at the same aroma/taste coordinates out together."""
+    groups = defaultdict(list)
+    for row in sorted(rows):
+        groups[row[:2]].append(row)
+    for key, test in groups.items():
+        yield [r for cell, values in groups.items() if cell != key for r in values], test
+
+
+def validate_response(rows, models):
+    """Same unseen input cells for all candidates, with training-only scaling."""
+    errors = [[] for _ in range(len(models) + 1)]
+    for train, test in folds(rows):
+        typical = median(r[-1] for r in train)
+        fits = [(width, fit_response(train, width, cross)) for width, cross in models]
+        for row in test:
+            predictions = [typical] + [fit.predict(row[:width]) for width, fit in fits]
             for err, value in zip(errors, predictions):
-                err.append(abs(_bound(value) - y))
+                err.append(abs(_bound(value) - row[-1]))
     return tuple(map(fmean, errors))
+
+
+def batch_rows(grouped):
+    return tuple(sorted(tuple(map(median, zip(*records))) for records in grouped.values()))
 
 
 def analyze(export, ratings, number, aroma, taste, target="harmony"):
@@ -118,7 +130,7 @@ def analyze(export, ratings, number, aroma, taste, target="harmony"):
         p = profile(s)
         if aroma in p["향"] and taste in p["맛"]:
             grouped[s.batch_group].append((p["향"][aroma], p["맛"][taste], score))
-    rows = tuple(tuple(map(median, zip(*grouped[g]))) for g in sorted(grouped))
+    rows = batch_rows(grouped)
     if len(rows) < MIN_BATCHES:
         return Analysis(rows, reason=f"같은 주종에서 평가가 있는 배치 {MIN_BATCHES}개부터 검증합니다.")
     if any(len(set(c)) < 2 for c in zip(*rows)):
@@ -126,7 +138,7 @@ def analyze(export, ratings, number, aroma, taste, target="harmony"):
     cells = grid(Analysis(rows))
     if not rectangle(cells):
         return Analysis(rows, reason="서로 다른 향과 맛 강도 두 수준씩을 교차한 네 조합이 필요합니다.")
-    errors = _validate_pair(rows)
+    errors = validate_response(rows, ((2, False), (2, True)))
     if observed:
         return Analysis(rows, errors, reason="직접 평가가 있어 예측을 생략합니다.")
     x = blocks["향"][aroma], blocks["맛"][taste]
@@ -134,7 +146,7 @@ def analyze(export, ratings, number, aroma, taste, target="harmony"):
         return Analysis(rows, errors, reason="네 조합으로 확인된 강도 범위를 벗어났습니다.")
     if round(errors[2], 2) >= round(min(errors[:2]), 2):
         return Analysis(rows, errors, reason="교차항 모델이 두 기준보다 낫지 않아 예측을 보류합니다.")
-    return Analysis(rows, errors, _bound(_fit(rows, True).predict(x)))
+    return Analysis(rows, errors, _bound(fit_response(rows, 2, True).predict(x)))
 
 
 def grid(result):
@@ -176,7 +188,7 @@ def _summary(result, name):
                          f"맛 {strong:g}에서 {high:+g}점 (차이의 차이 {high-low:+g}점)")
     if result.errors:
         m, a, x = result.errors
-        lines.append(f"  배치 검증 오차(MAE) · 중앙값 {m:.2f} / 향+맛 {a:.2f} / 교차항 포함 {x:.2f}점")
+        lines.append(f"  조합별 검증 오차(MAE) · 중앙값 {m:.2f} / 향+맛 {a:.2f} / 교차항 포함 {x:.2f}점")
     if result.estimate is not None:
         lines.append(f"  {name} 탐색용 예측 {result.estimate:.1f}/5 · 직접 평가와 별도로 표시합니다.")
     else:

@@ -60,6 +60,36 @@ class Exchange(unittest.TestCase):
             if dump == lab_json:
                 self.assertIn("원료와 도수가 없습니다", describe(data, 2))
 
+    def test_generated_korean_matrix_in_both_formats(self):
+        from lab_data import LabSample, lab_csv, lab_json
+        from sensory import extract_sensory
+        from test_korean_matrix import cases
+        expected = list(cases())
+        samples = [LabSample("맥주", i, extract_sensory(case[0])) for i, case in enumerate(expected, 1)]
+        for dump in (lab_csv, lab_json):
+            data = intake.parse(dump(samples, demo=True).encode("utf-8-sig"))
+            for s, case in zip(data.samples, expected, strict=True):
+                o, = s.observations
+                self.assertEqual((o["term"], o["stage"], o["perceived"], o["intensity_5"]), case[1:], case[0])
+
+    def test_review_and_ingredient_scope_reach_models(self):
+        from lab_data import LabSample, lab_csv, lab_json
+        from notebook import Note
+        from product_data import product_facts
+        from sensory import extract_sensory
+        from drink_lab import integrated, signals, trigeminal
+        texts = ("생강을 넣지 않았다. 목이 칼칼하다.", "알코올 때문에 목이 칼칼하다.",
+                 "술에서 매운 향이 난다. 목은 안 따갑다.", "감귤 향 강도 1/5. 감귤 향 강도 3/5.",
+                 "감귤 향 강도 3/5. 쓴맛 강도 2/5. 칼칼함 강도 1/5.")
+        samples = [LabSample("맥주", i, extract_sensory(t), product_facts(Note("", "", t)))
+                   for i, t in enumerate(texts, 1)]
+        for dump in (lab_csv, lab_json):
+            data = intake.parse(dump(samples, demo=True).encode("utf-8-sig"))
+            self.assertEqual([trigeminal.assess(s).label for s in data.samples[:3]],
+                             ["원인 미확인", "알코올 후보", "기록된 자극 미감지"])
+            self.assertEqual(signals.review(data.samples[3].observations[0]), "상충")
+            self.assertEqual(integrated.selected(data.samples[4]), (("감귤", "쓴맛", "칼칼함"), (3, 2, 1)))
+
     def test_demo_files(self):
         from catalog import load_catalog
         from demo import demo_notebook

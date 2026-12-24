@@ -122,6 +122,7 @@ class Worksheet(ttk.Frame):
             return
         self.viewer.ballots[number] = scores
         self.viewer.render()
+        self.viewer.research.refresh()
         self.render()
 
     def render(self, event=None):
